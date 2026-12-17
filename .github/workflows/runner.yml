@@ -1,0 +1,60 @@
+# 常駐実行：約5時間40分のあいだ10分おきに「投稿＋コメント返信」を実行し、終わる前に次の回を自分で起動する。
+# GitHubの定期実行（schedule）は混雑で1日2回ほどしか動かなかったため、この方式にした。
+# 公開リポジトリは実行時間が無料・無制限なので、ずっと動かしていても費用はかからない。
+# 鎖が切れたとき用に、毎時の定期実行でも起動を試みる（同時に動くのは1つだけ）。
+name: "常駐（投稿・返信）"
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "29 * * * *"
+
+concurrency:
+  group: threads-runner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: vars.PAUSE != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      contents: read
+      id-token: write
+      actions: write   # 次の回を起動するため
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        if: vars.GCP_WIF_PROVIDER != ''
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 10分おきに投稿・返信
+        env:
+          DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          LINE_URL: ${{ secrets.LINE_URL }}
+          EXTRA_BANNED_PHRASES: ${{ secrets.EXTRA_BANNED_PHRASES }}
+        run: |
+          end=$(( $(date +%s) + 340*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            git pull -q --ff-only || true            # 設定（config.yaml）の変更を取り込む
+            python -m threads_bot frequent || echo "::warning::この回は失敗（次の回で再実行）"
+            sleep 600
+          done
+      - name: 次の回を起動
+        if: always() && vars.PAUSE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run runner.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

@@ -1,0 +1,62 @@
+# 共通のジョブ実行手順（他のワークフローから呼ばれる。直接は動かさない）
+name: "(共通) ジョブ実行"
+
+on:
+  workflow_call:
+    inputs:
+      job:
+        required: true
+        type: string
+      dry_run:
+        required: false
+        type: string
+        default: ""
+      fake_token_expires_at:
+        required: false
+        type: string
+        default: ""
+      set_token_expires_at:
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  run:
+    # リポジトリ変数 PAUSE を true にすると全部止まる（READMEの「止め方」参照）
+    if: vars.PAUSE != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Google への鍵なし認証（Workload Identity 連携）に必要
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      # Google スプレッドシート用の一時的な認証情報を取得（鍵ファイル不要）
+      - uses: google-github-actions/auth@v2
+        if: vars.GCP_WIF_PROVIDER != ''
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 実行
+        env:
+          JOB: ${{ inputs.job }}
+          # 手動実行で指定があればそれ、なければリポジトリ変数 DRY_RUN、未設定なら true（安全側）
+          DRY_RUN: ${{ inputs.dry_run != '' && inputs.dry_run || vars.DRY_RUN || 'true' }}
+          TOKEN_EXPIRES_AT_OVERRIDE: ${{ inputs.fake_token_expires_at }}
+          TOKEN_EXPIRES_AT_SET: ${{ inputs.set_token_expires_at }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          LINE_URL: ${{ secrets.LINE_URL }}
+          EXTRA_BANNED_PHRASES: ${{ secrets.EXTRA_BANNED_PHRASES }}
+        run: python -m threads_bot "$JOB"

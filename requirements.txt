@@ -1,0 +1,6 @@
+anthropic>=0.75
+gspread>=6.0
+google-auth>=2.20
+requests>=2.31
+PyYAML>=6.0
+PyNaCl>=1.5

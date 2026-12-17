@@ -1,0 +1,50 @@
+# 手動実行（動作確認用）。Actions → 「手動実行」→ Run workflow
+name: "手動実行"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "実行するジョブ"
+        type: choice
+        default: setup
+        options:
+          - setup      # 初回セットアップ＆接続チェック
+          - all        # 全ジョブ（DRY RUN確認用）
+          - weekly     # 振り返り＋下書き生成
+          - regenerate # これから先の下書きを消して作り直す
+          - approve    # 下書きをまとめて承認（過ぎた分は却下）
+          - check      # 投稿済みが Threads に残っているか確認（削除の検出）
+          - rewrite    # これから投稿する分のうち、ルールに合わないものだけ書き直す
+          - refresh    # 明日以降の未投稿分を今の設定で作り直す（承認済みなら承認のまま）
+          - post       # 自動投稿
+          - reply      # コメント返信
+          - frequent   # 投稿＋返信
+          - insights   # 数値記録＋日次レポート
+          - token      # トークン管理
+      dry_run:
+        description: "DRY RUN（true=投稿・返信しない）"
+        type: choice
+        default: "true"
+        options: ["true", "false"]
+      fake_token_expires_at:
+        description: "（テスト用）トークン失効日を偽装 例: 2026-12-01 00:00 ／普段は空欄"
+        type: string
+        default: ""
+      set_token_expires_at:
+        description: "（job=token のとき）トークンを手動で取り直したら新しい失効日を保存 例: 2027-01-22 00:00 ／普段は空欄"
+        type: string
+        default: ""
+
+jobs:
+  run:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/_run.yml
+    with:
+      job: ${{ inputs.job }}
+      dry_run: ${{ inputs.dry_run }}
+      fake_token_expires_at: ${{ inputs.fake_token_expires_at }}
+      set_token_expires_at: ${{ inputs.set_token_expires_at }}
+    secrets: inherit

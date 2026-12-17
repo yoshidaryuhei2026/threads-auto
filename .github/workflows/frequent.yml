@@ -1,0 +1,20 @@
+# 手動用：承認済みの投稿 → コメント自動返信（普段は runner.yml が10分おきに実行）
+name: "15分ごと（投稿・返信）"
+
+on:
+  # 定期実行は「常駐（投稿・返信）」runner.yml に移した。ここは手動で1回だけ動かしたいとき用
+  workflow_dispatch:
+
+concurrency:
+  group: threads-frequent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/_run.yml
+    with:
+      job: frequent
+    secrets: inherit

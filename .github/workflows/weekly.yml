@@ -1,0 +1,21 @@
+# 毎週月曜 9:00（日本時間）：振り返り → 翌週分の下書き21本を生成
+name: "毎週（振り返り・下書き生成）"
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"     # UTC 月曜 0:00 = 日本時間 月曜 9:00
+  workflow_dispatch:
+
+concurrency:
+  group: threads-weekly
+  cancel-in-progress: false
+
+jobs:
+  run:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/_run.yml
+    with:
+      job: weekly
+    secrets: inherit

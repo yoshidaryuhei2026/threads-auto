@@ -1,0 +1,21 @@
+# 毎週木曜 10:00（日本時間）：トークンの失効チェック＆自動更新
+name: "毎週（トークン管理）"
+
+on:
+  schedule:
+    - cron: "0 1 * * 4"     # UTC 木曜 1:00 = 日本時間 木曜 10:00
+  workflow_dispatch:
+
+concurrency:
+  group: threads-token
+  cancel-in-progress: false
+
+jobs:
+  run:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/_run.yml
+    with:
+      job: token
+    secrets: inherit
