@@ -51,6 +51,10 @@ jobs:
           while [ "$(date +%s)" -lt "$end" ]; do
             git pull -q --ff-only || true            # 設定（config.yaml）の変更を取り込む
             python -m threads_bot frequent || echo "::warning::この回は失敗（次の回で再実行）"
+            if [ "${n:-0}" -eq 0 ]; then                # 各回の最初に1度：予定が3日分を切っていたら下書きを追加
+              python -m threads_bot topup || echo "::warning::下書きの追加に失敗"
+            fi
+            n=$(( ${n:-0} + 1 ))
             sleep 600
           done
       - name: 次の回を起動

@@ -88,6 +88,16 @@ def regenerate(ctx: Context) -> Dict[str, Any]:
     return generate(ctx, remaining, [])
 
 
+def topup(ctx: Context, min_days: int = 3) -> Dict[str, Any]:
+    """予定の残りが min_days 日を切ったら、次の分の下書きを作る（月曜の定期実行が動かなかったときの保険）。"""
+    queue = ctx.store.read(QUEUE)
+    start = next_start(ctx, queue)
+    if start > (ctx.now() + timedelta(days=min_days)).date():
+        return {"created": 0}
+    log.info("予定が %s までしかないので、下書きを追加で作ります", start - timedelta(days=1))
+    return generate(ctx, queue, [])
+
+
 def refresh(ctx: Context) -> Dict[str, Any]:
     """明日以降のまだ投稿していない分（承認・下書き）を作り直す。設定（求人の魅力など）を変えたとき用。
     作り直し前に承認済みだった場合は、新しい投稿も「承認」にする。"""

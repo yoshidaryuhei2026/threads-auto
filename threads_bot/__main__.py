@@ -89,7 +89,7 @@ def _jobs() -> Dict[str, Callable[[Context], object]]:
     from .jobs import approve, check, insights, post, reply, rewrite, setup, token, weekly
 
     return {"setup": setup.run, "post": post.run, "reply": reply.run, "insights": insights.run,
-            "weekly": weekly.run, "regenerate": weekly.regenerate, "approve": approve.run, "check": check.run, "rewrite": rewrite.run, "refresh": weekly.refresh,
+            "weekly": weekly.run, "regenerate": weekly.regenerate, "approve": approve.run, "check": check.run, "rewrite": rewrite.run, "refresh": weekly.refresh, "topup": weekly.topup,
             "token": token.run}
 
 

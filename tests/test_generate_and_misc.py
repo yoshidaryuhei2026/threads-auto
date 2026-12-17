@@ -207,3 +207,10 @@ def test_strengths_in_prompt(cfg):
     slots = generator.build_slots(date(2026, 11, 30), 1, ["07:00"], {"働く魅力": 1}, False, JST)
     _, user = generator.build_prompt(slots, cfg, [], [], 30)
     assert "寮・住まいの相談ができる" in user and "働く魅力" in user
+
+
+def test_topup_only_when_short(cfg):
+    llm = FakeLLM(responses=[_posts(21)])
+    ctx = make_ctx(cfg, llm=llm)
+    assert weekly.topup(ctx)["created"] == 21          # 空なら作る
+    assert weekly.topup(ctx)["created"] == 0           # 7日分あれば作らない
